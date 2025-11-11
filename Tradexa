@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tradexa AI - Ultra Demo</title>
+<style>
+body {font-family:'Segoe UI',sans-serif;background:linear-gradient(to bottom,#0f2027,#203a43,#2c5364);color:#fff;margin:0;padding:0;overflow-x:hidden;}
+header{background:#1f2937;padding:20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,0.5);}
+header h1{margin:0;font-size:26px;}
+nav button{margin:0 5px;padding:10px 18px;border:none;border-radius:8px;background:linear-gradient(45deg,#4ade80,#22c55e);color:#000;font-weight:bold;cursor:pointer;transition:all 0.3s ease;}
+nav button:hover{transform:scale(1.1);box-shadow:0 0 15px #22c55e;}
+section{display:none;padding:20px;}
+section.active{display:block;}
+#ticker{margin-bottom:20px;font-weight:bold;overflow:hidden;white-space:nowrap;}
+#ticker span{display:inline-block;padding-right:50px;animation:scroll 20s linear infinite;}
+@keyframes scroll{0%{transform:translateX(100%);}100%{transform:translateX(-100%);}}
+.coin-card{background:rgba(255,255,255,0.08);padding:15px;margin:10px 0;border-radius:12px;position:relative;overflow:hidden;transition:transform 0.3s,box-shadow 0.3s;}
+.coin-card:hover{transform:translateY(-5px);box-shadow:0 0 25px #4ade80;}
+.sparkline{height:30px;width:100%;background:rgba(255,255,255,0.1);margin-top:5px;border-radius:5px;position:relative;}
+.ai-signal{font-size:18px;margin-top:10px;color:#facc15;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%{opacity:0.5;}50%{opacity:1;}100%{opacity:0.5;}}
+
+#ai-bot{position:fixed;bottom:20px;right:20px;width:60px;height:60px;background:url('https://i.imgur.com/fHyEMsl.png') no-repeat center/contain;animation:floatBot 3s ease-in-out infinite;}
+@keyframes floatBot{0%{transform:translateY(0);}50%{transform:translateY(-10px);}100%{transform:translateY(0);}}
+
+#portfolio-list{transition:all 0.5s ease;}
+#coin-carousel{display:flex;overflow-x:auto;margin:15px 0;gap:15px;}
+.carousel-coin{flex:0 0 auto;width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;animation:bounce 2s infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Tradexa AI - Ultra Demo</h1>
+<nav>
+<button onclick="showSection('dashboard')">Dashboard</button>
+<button onclick="showSection('coins')">Coins</button>
+<button onclick="showSection('portfolio')">Portfolio</button>
+</nav>
+</header>
+
+<section id="dashboard" class="active">
+<h2>Dashboard</h2>
+<div id="ticker"></div>
+<div id="coin-carousel"></div>
+<div id="ai-signals" class="ai-signal">AI Signals Loading...</div>
+</section>
+
+<section id="coins">
+<h2>Top 20 Coins</h2>
+<div id="coin-list"></div>
+</section>
+
+<section id="portfolio">
+<h2>Your Portfolio</h2>
+<div id="portfolio-list"></div>
+</section>
+
+<div id="ai-bot"></div>
+
+<script>
+const username="demo_user";
+let user={zar_balance:100000,usd_balance:5000,portfolio:{}};
+const coins=["BTC","ETH","XRP","ADA","SOL","DOGE","BNB","LTC","DOT","TRX","MATIC","AVAX","LINK","SHIB","ATOM","NEAR","ALGO","FTM","ICP","XLM"];
+
+function getCoinPrices(){let prices={};coins.forEach(c=>{prices[c]=+(Math.random()*50000+0.1).toFixed(2);});return prices;}
+
+function showSection(sectionId){document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));document.getElementById(sectionId).classList.add("active");}
+
+function displayCoins(prices){
+ const coinList=document.getElementById("coin-list");
+ coinList.innerHTML="";
+ for(let coin in prices){
+   const div=document.createElement("div");
+   div.classList.add("coin-card");
+   const sparkData=Array.from({length:10},()=>Math.random()*30);
+   let sparkline=`<div class="sparkline">${sparkData.map(d=>`<div style="position:absolute;left:${d*3}px;bottom:${d}px;width:2px;height:${d}px;background:#4ade80;"></div>`).join('')}</div>`;
+   div.innerHTML=`<strong>${coin}</strong>: ${prices[coin]} ZAR
+   <button onclick="trade('${coin}','buy',1)">Buy 1</button>
+   <button onclick="trade('${coin}','sell',1)">Sell 1</button>${sparkline}`;
+   coinList.appendChild(div);
+ }
+}
+
+function displayTicker(prices){
+ const ticker=document.getElementById("ticker");
+ ticker.innerHTML="";
+ for(let coin in prices){
+   const span=document.createElement("span");
+   span.innerText=`${coin}: ${prices[coin]} ZAR`;
+   ticker.appendChild(span);
+ }
+}
+
+function displayPortfolio(){
+ const portfolioDiv=document.getElementById("portfolio-list");
+ portfolioDiv.innerHTML=`ZAR Balance: ${user.zar_balance.toFixed(2)} <br>
+ USD Balance: ${user.usd_balance.toFixed(2)} <br>
+ Portfolio: ${JSON.stringify(user.portfolio)}`;
+}
+
+function updateAISignals(){
+ const signals=["Strong Buy BTC","Sell ETH","Hold XRP","Buy ADA","Sell DOGE"];
+ document.getElementById("ai-signals").innerText=signals[Math.floor(Math.random()*signals.length)];
+}
+
+function updateCarousel(prices){
+ const carousel=document.getElementById("coin-carousel");
+ carousel.innerHTML="";
+ for(let coin in prices){
+   const div=document.createElement("div");
+   div.classList.add("carousel-coin");
+   div.innerText=coin;
+   carousel.appendChild(div);
+ }
+}
+
+function trade(coin,action,amount){
+ const price=getCoinPrices()[coin];
+ if(action==="buy"){
+   const cost=amount*price;
+   if(user.zar_balance>=cost){user.zar_balance-=cost;user.portfolio[coin]=(user.portfolio[coin]||0)+amount;alert(`Bought ${amount} ${coin} for ${cost.toFixed(2)} ZAR`);}
+   else alert("Insufficient ZAR balance");
+ } else if(action==="sell"){
+   if((user.portfolio[coin]||0)>=amount){user.portfolio[coin]-=amount;user.zar_balance+=amount*price;alert(`Sold ${amount} ${coin} for ${(amount*price).toFixed(2)} ZAR`);}
+   else alert("Insufficient coin balance");
+ }
+ displayPortfolio();
+}
+
+function update(){
+ const prices=getCoinPrices();
+ displayCoins(prices);
+ displayTicker(prices);
+ displayPortfolio();
+ updateAISignals();
+ updateCarousel(prices);
+}
+
+update();
+setInterval(update,10000);
+</script>
+
+</body>
+</html>
